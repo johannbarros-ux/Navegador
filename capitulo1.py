@@ -1,3 +1,5 @@
+from collections import deque
+
 from bibgrafo.vertice import Vertice
 from bibgrafo.aresta import Aresta, ArestaDirecionada
 from bibgrafo.grafo_lista_adj_nao_dir import GrafoListaAdjacenciaNaoDirecionado
@@ -8,10 +10,13 @@ from bibgrafo.grafo_builder import GrafoBuilder
 from bibgrafo.grafo_json import GrafoJSON
 from bibgrafo.grafo_errors import *
 
-def vizinhos(estacao):
+def vizinhos(estacao, grafo=None):
+    if grafo is None:
+        grafo = mapa
+
     lista_vizinhos = []
 
-    for portal in mapa.arestas.values():
+    for portal in grafo.arestas.values():
         if portal.v1.rotulo == estacao:
             lista_vizinhos.append(portal.v2.rotulo)
         elif portal.v2.rotulo == estacao:
@@ -21,215 +26,133 @@ def vizinhos(estacao):
 def qntportal(estacao):
     return len(vizinhos(estacao))
 
+
 def alcancaveis(estacao_inicial):
-    visitadas = []
-    fila = [estacao_inicial]
+    if estacao_inicial not in {vertice.rotulo for vertice in mapa.vertices}:
+        return []
 
-    while len(fila) > 0:
-        atual = fila.pop(0)
+    visitadas = {estacao_inicial}
+    resultado = []
+    fila = deque([estacao_inicial])
 
-        if atual not in visitadas:
-            visitadas.append(atual)
+    while fila:
+        atual = fila.popleft()
+        for vizinho in vizinhos(atual):
+            if vizinho not in visitadas:
+                visitadas.add(vizinho)
+                resultado.append(vizinho)
+                fila.append(vizinho)
 
-            for vizinho in vizinhos(atual):
-                if vizinho not in visitadas:
-                    fila.append(vizinho)
+    return resultado
 
-    visitadas.remove(estacao_inicial)
 
-    return visitadas
+def alcancaveis_em(grafo, origem, k):
+    rotulos = {vertice.rotulo for vertice in grafo.vertices}
+    if origem not in rotulos or k <= 0:
+        return []
+
+    visitadas = {origem}
+    fila = deque([(origem, 0)])
+    resultado = []
+
+    while fila:
+        atual, passos = fila.popleft()
+        if passos == k:
+            continue
+
+        for vizinho in vizinhos(atual, grafo):
+            if vizinho not in visitadas:
+                visitadas.add(vizinho)
+                resultado.append(vizinho)
+                fila.append((vizinho, passos + 1))
+
+    return resultado
+
+
+def _menor_custo(origem, destino, criterio):
+    rotulos = [vertice.rotulo for vertice in mapa.vertices]
+    if origem not in rotulos or destino not in rotulos:
+        return [], 0
+
+    distancias = {estacao: float("inf") for estacao in rotulos}
+    anteriores = {estacao: None for estacao in rotulos}
+    nao_visitadas = set(rotulos)
+    distancias[origem] = 0
+
+    while nao_visitadas:
+        atual = min(nao_visitadas, key=distancias.get)
+        if distancias[atual] == float("inf"):
+            break
+
+        nao_visitadas.remove(atual)
+        if atual == destino:
+            break
+
+        for portal in mapa.arestas.values():
+            if portal.v1.rotulo == atual:
+                vizinho = portal.v2.rotulo
+            elif portal.v2.rotulo == atual:
+                vizinho = portal.v1.rotulo
+            else:
+                continue
+
+            if vizinho not in nao_visitadas:
+                continue
+
+            novo_custo = distancias[atual] + portal.peso[criterio]
+            if novo_custo < distancias[vizinho]:
+                distancias[vizinho] = novo_custo
+                anteriores[vizinho] = atual
+
+    if distancias[destino] == float("inf"):
+        return [], 0
+
+    caminho = []
+    atual = destino
+    while atual is not None:
+        caminho.append(atual)
+        atual = anteriores[atual]
+    caminho.reverse()
+    return caminho, distancias[destino]
 
 
 def tempo(origem, destino):
-    distancias = {}
-    anteriores = {}
-    visitadas = []
-
-    for estacao in mapa.vertices:
-        distancias[estacao] = float("inf")
-        anteriores[estacao] = None
-
-    distancias[origem] = 0
-
-    while len(visitadas) < len(mapa.vertices):
-        atual = None
-
-        for estacao in mapa.vertices:
-            if estacao not in visitadas:
-                if atual == None or distancias[estacao] < distancias[atual]:
-                    atual = estacao
-
-        if atual == None or distancias[atual] == float("inf"):
-            break
-
-        visitadas.append(atual)
-
-        if atual == destino:
-            break
-
-        for vizinho in vizinhos(atual):
-            if vizinho not in visitadas:
-                for portal in mapa.arestas.values():
-                    if (portal.v1.rotulo == atual and portal.v2.rotulo == vizinho) or (portal.v2.rotulo == atual and portal.v1.rotulo == vizinho):
-                        peso = portal.peso["tempo"]
-
-                novo_custo = distancias[atual] + peso
-
-                if novo_custo < distancias[vizinho]:
-                    distancias[vizinho] = novo_custo
-                    anteriores[vizinho] = atual
-
-    if distancias[destino] == float("inf"):
-        return [], 0
-
-    caminho = []
-    atual = destino
-
-    while atual != None:
-        caminho.insert(0, atual)
-        atual = anteriores[atual]
-
-    return caminho, distancias[destino]
+    return _menor_custo(origem, destino, "tempo")
 
 
-def alcancaveis_em(mapa, origem, k):
-    visitadas = []
-    fila = [(origem, k)]
-
-    while (len(fila) > 0):
-        atual, passos = fila.pop()
-
-        if (atual not in visitadas) and (passos >= 0):
-            visitadas.append(atual)
-
-            for vizinho in vizinhos(atual):
-                if (vizinho not in visitadas):
-                    fila.append((vizinho, passos-1))
-    visitadas.remove(origem)
-
-    return visitadas
 def energia(origem, destino):
-    distancias = {}
-    anteriores = {}
-    visitadas = []
-
-    for estacao in mapa.vertices:
-        distancias[estacao] = float("inf")
-        anteriores[estacao] = None
-
-    distancias[origem] = 0
-
-    while len(visitadas) < len(mapa.vertices):
-        atual = None
-
-        for estacao in mapa.vertices:
-            if estacao not in visitadas:
-                if atual == None or distancias[estacao] < distancias[atual]:
-                    atual = estacao
-
-        if atual == None or distancias[atual] == float("inf"):
-            break
-
-        visitadas.append(atual)
-
-        if atual == destino:
-            break
-
-        for vizinho in vizinhos(atual):
-            if vizinho not in visitadas:
-                for portal in mapa.arestas.values():
-                    if (portal.v1.rotulo == atual and portal.v2.rotulo == vizinho) or (portal.v2.rotulo == atual and portal.v1.rotulo == vizinho):
-                        peso = portal.peso["energia"]
-
-                novo_custo = distancias[atual] + peso
-
-                if novo_custo < distancias[vizinho]:
-                    distancias[vizinho] = novo_custo
-                    anteriores[vizinho] = atual
-
-    if distancias[destino] == float("inf"):
-        return [], 0
-
-    caminho = []
-    atual = destino
-
-    while atual != None:
-        caminho.insert(0, atual)
-        atual = anteriores[atual]
-
-    return caminho, distancias[destino]
+    return _menor_custo(origem, destino, "energia")
 
 
 def perigo(origem, destino):
-    distancias = {}
-    anteriores = {}
-    visitadas = []
+    return _menor_custo(origem, destino, "risco")
 
-    for estacao in mapa.vertices:
-        distancias[estacao] = float("inf")
-        anteriores[estacao] = None
-
-    distancias[origem] = 0
-
-    while len(visitadas) < len(mapa.vertices):
-        atual = None
-
-        for estacao in mapa.vertices:
-            if estacao not in visitadas:
-                if atual == None or distancias[estacao] < distancias[atual]:
-                    atual = estacao
-
-        if atual == None or distancias[atual] == float("inf"):
-            break
-
-        visitadas.append(atual)
-
-        if atual == destino:
-            break
-
-        for vizinho in vizinhos(atual):
-            if vizinho not in visitadas:
-                for portal in mapa.arestas.values():
-                    if (portal.v1.rotulo == atual and portal.v2.rotulo == vizinho) or (portal.v2.rotulo == atual and portal.v1.rotulo == vizinho):
-                        peso = portal.peso["risco"]
-
-                novo_custo = distancias[atual] + peso
-
-                if novo_custo < distancias[vizinho]:
-                    distancias[vizinho] = novo_custo
-                    anteriores[vizinho] = atual
-
-    if distancias[destino] == float("inf"):
-        return [], 0
-
-    caminho = []
-    atual = destino
-
-    while atual != None:
-        caminho.insert(0, atual)
-        atual = anteriores[atual]
-
-    return caminho, distancias[destino]
 
 def menos_saltos(origem, destino):
-    fila = [origem]
+    rotulos = {vertice.rotulo for vertice in mapa.vertices}
+    if origem not in rotulos or destino not in rotulos:
+        return [], 0
+
+    fila = deque([origem])
     anteriores = {origem: None}
     tempos = {origem: 0}
 
-    while len(fila) > 0:
-        atual = fila.pop(0)
-
+    while fila:
+        atual = fila.popleft()
         if atual == destino:
             break
 
-        for vizinho in vizinhos(atual):
+        for portal in mapa.arestas.values():
+            if portal.v1.rotulo == atual:
+                vizinho = portal.v2.rotulo
+            elif portal.v2.rotulo == atual:
+                vizinho = portal.v1.rotulo
+            else:
+                continue
+
             if vizinho not in anteriores:
                 anteriores[vizinho] = atual
-
-                for portal in mapa.arestas.values():
-                    if (portal.v1.rotulo == atual and portal.v2.rotulo == vizinho) or (portal.v2.rotulo == atual and portal.v1.rotulo == vizinho):
-                        tempos[vizinho] = tempos[atual] + portal.peso["tempo"]
-
+                tempos[vizinho] = tempos[atual] + portal.peso["tempo"]
                 fila.append(vizinho)
 
     if destino not in anteriores:
@@ -237,12 +160,12 @@ def menos_saltos(origem, destino):
 
     caminho = []
     atual = destino
-
-    while atual != None:
-        caminho.insert(0, atual)
+    while atual is not None:
+        caminho.append(atual)
         atual = anteriores[atual]
-
+    caminho.reverse()
     return caminho, tempos[destino]
+
 
 def melhor_rota(origem, destino, criterio):
     if criterio == "tempo":
@@ -253,6 +176,9 @@ def melhor_rota(origem, destino, criterio):
 
     elif criterio == "risco":
         return perigo(origem, destino)
+
+    elif criterio == "saltos":
+        return menos_saltos(origem, destino)
 
     else:
         print("Critério inválido")
@@ -285,6 +211,10 @@ mapa.adiciona_aresta("p12", "Gávea", "Íris", {"tempo": 3, "energia": 4, "risco
 mapa.adiciona_aresta("p13", "Hélice", "Íris", {"tempo": 1, "energia": 1, "risco": 2})
 mapa.adiciona_aresta("p14", "Íris", "Jade", {"tempo": 5, "energia": 6, "risco": 4})
 mapa.adiciona_aresta("p15", "Hélice", "Jade", {"tempo": 7, "energia": 3, "risco": 1})
+
+mapa_dados = GrafoJSON.grafo_to_json(mapa, "mapa_galatico.json")
+mapa = GrafoJSON.json_to_grafo("mapa_galatico.json", GrafoListaAdjacenciaNaoDirecionado())
+
 '''
 #cap number 1: ( mapa feito por codigo)
 print(mapa)
@@ -302,19 +232,49 @@ for portal in mapa.arestas.values():
 print("Olá, seja, bem-vindos e bem-vindas ao sistema de gerenciamento do mapa de estações!")
 print("Sistema feito pela empresa jokalu, todos os direitos reservados.")
 print("="*50)
+
+for estacao in mapa_dados["n"]:
+    vizin = vizinhos(estacao)
+    grau = qntportal(estacao)
+    print("\033[35m{}\033[0m | \033[34m{}\033[0m | \033[36m{}\033[0m".format(estacao, vizin, grau))
+print("\nEstações alcançáveis a partir de Aurora:", *alcancaveis("Aurora"), "\n\n" + ("="*50) + "\n")
+
 print("Viajantante... voce tem a missão de ir de Jade até Aurora, mas qual o melhor caminho? Digite abaixo se você quer")
 print("(1) o caminho mais rápido, ")
 print("(2) o caminho que gasta menos energia" )
 print("(3) o caminho que tem menos risco.")
 print("(4) o caminho que tem menos saltos.")
-val = int(input("Digite 1, 2, 3 ou 4: "))
-if val == 1:
+val = input("Digite 1, 2, 3 ou 4: ")
+if val == "1":
     criterio = "tempo"
-elif val == 2:
+elif val == "2":
     criterio = "energia"
-elif val == 3:
+elif val == "3":
     criterio = "risco"
-elif val == 4:
+elif val == "4":
     criterio = "saltos"
-caminho, custo = melhor_rota("Jade", "Aurora", criterio)
-print("Melhor caminho:", " -> ".join(caminho), "| saltos:", len(caminho) - 1,"| total:",custo, criterio)
+else:
+    print("Opção inválida. Digite 1, 2, 3 ou 4.")
+ 
+
+if criterio is not None:
+    caminho, custo = melhor_rota("Jade", "Aurora", criterio)
+    if criterio == "saltos":
+        print(
+            "Melhor caminho:",
+            " -> ".join(caminho),
+            "| saltos:",
+            len(caminho) - 1,
+            "| tempo total:",
+            custo,
+        )
+    else:
+        print(
+            "Melhor caminho:",
+            " -> ".join(caminho),
+            "| saltos:",
+            len(caminho) - 1,
+            "| total:",
+            custo,
+            criterio,
+        )
