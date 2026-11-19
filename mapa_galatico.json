@@ -1,0 +1,168 @@
+{
+    "n": [
+        "Aurora",
+        "Brasa",
+        "Cinza",
+        "Delta",
+        "Eco",
+        "Farol",
+        "G\u00e1vea",
+        "H\u00e9lice",
+        "\u00cdris",
+        "Jade"
+    ],
+    "a": [
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "p9",
+        "p10",
+        "p11",
+        "p12",
+        "p13",
+        "p14",
+        "p15"
+    ],
+    "g": {
+        "p1": {
+            "v1": "Aurora",
+            "v2": "Brasa",
+            "peso": {
+                "tempo": 4,
+                "energia": 3,
+                "risco": 2
+            }
+        },
+        "p2": {
+            "v1": "Aurora",
+            "v2": "Cinza",
+            "peso": {
+                "tempo": 2,
+                "energia": 6,
+                "risco": 1
+            }
+        },
+        "p3": {
+            "v1": "Brasa",
+            "v2": "Cinza",
+            "peso": {
+                "tempo": 1,
+                "energia": 2,
+                "risco": 4
+            }
+        },
+        "p4": {
+            "v1": "Brasa",
+            "v2": "Delta",
+            "peso": {
+                "tempo": 5,
+                "energia": 2,
+                "risco": 3
+            }
+        },
+        "p5": {
+            "v1": "Cinza",
+            "v2": "Delta",
+            "peso": {
+                "tempo": 8,
+                "energia": 3,
+                "risco": 1
+            }
+        },
+        "p6": {
+            "v1": "Cinza",
+            "v2": "Eco",
+            "peso": {
+                "tempo": 3,
+                "energia": 5,
+                "risco": 3
+            }
+        },
+        "p7": {
+            "v1": "Delta",
+            "v2": "Eco",
+            "peso": {
+                "tempo": 2,
+                "energia": 4,
+                "risco": 2
+            }
+        },
+        "p8": {
+            "v1": "Delta",
+            "v2": "Farol",
+            "peso": {
+                "tempo": 6,
+                "energia": 2,
+                "risco": 1
+            }
+        },
+        "p9": {
+            "v1": "Eco",
+            "v2": "Farol",
+            "peso": {
+                "tempo": 3,
+                "energia": 7,
+                "risco": 5
+            }
+        },
+        "p10": {
+            "v1": "Farol",
+            "v2": "G\u00e1vea",
+            "peso": {
+                "tempo": 2,
+                "energia": 3,
+                "risco": 2
+            }
+        },
+        "p11": {
+            "v1": "G\u00e1vea",
+            "v2": "H\u00e9lice",
+            "peso": {
+                "tempo": 4,
+                "energia": 2,
+                "risco": 1
+            }
+        },
+        "p12": {
+            "v1": "G\u00e1vea",
+            "v2": "\u00cdris",
+            "peso": {
+                "tempo": 3,
+                "energia": 4,
+                "risco": 3
+            }
+        },
+        "p13": {
+            "v1": "H\u00e9lice",
+            "v2": "\u00cdris",
+            "peso": {
+                "tempo": 1,
+                "energia": 1,
+                "risco": 2
+            }
+        },
+        "p14": {
+            "v1": "\u00cdris",
+            "v2": "Jade",
+            "peso": {
+                "tempo": 5,
+                "energia": 6,
+                "risco": 4
+            }
+        },
+        "p15": {
+            "v1": "H\u00e9lice",
+            "v2": "Jade",
+            "peso": {
+                "tempo": 7,
+                "energia": 3,
+                "risco": 1
+            }
+        }
+    }
+}
