@@ -185,6 +185,7 @@ def melhor_rota(origem, destino, criterio):
         return [], 0
 
 
+
 mapa = GrafoListaAdjacenciaNaoDirecionado()
 mapa.adiciona_vertice("Aurora")
 mapa.adiciona_vertice("Brasa")
@@ -281,3 +282,242 @@ if criterio is not None:
             custo,
             criterio,
         )
+        
+        
+# chapter nuber 4
+
+from collections import deque
+
+
+# ==========================================
+# CAPÍTULO 4 — PORTAIS CRÍTICOS
+# ==========================================
+
+
+# Habitantes de cada estação
+habitantes = {
+    "Aurora": 40000,
+    "Brasa": 6000,
+    "Cinza": 9000,
+    "Delta": 12000,
+    "Eco": 4000,
+    "Farol": 2000,
+    "Gávea": 15000,
+    "Hélice": 8000,
+    "Íris": 20000,
+    "Jade": 5000
+}
+
+
+# ==========================================
+# 1. FUNÇÃO: ESTAÇÕES ISOLADAS
+# ==========================================
+
+def isoladas_se_cair(mapa, portal):
+
+    todas_estacoes = list(mapa.vertices.keys())
+
+    # Criando uma lista de vizinhos para cada estação
+    adjacencia = {}
+
+    for estacao in todas_estacoes:
+        adjacencia[estacao] = []
+
+    # Percorrendo os portais, ignorando aquele que caiu
+    for aresta in mapa.arestas.values():
+
+        if aresta.rotulo != portal:
+
+            origem = aresta.v1.rotulo
+            destino = aresta.v2.rotulo
+
+            adjacencia[origem].append(destino)
+            adjacencia[destino].append(origem)
+
+    # Busca em largura (BFS), começando em Aurora
+    visitadas = []
+    fila = deque(["Aurora"])
+
+    while fila:
+
+        atual = fila.popleft()
+
+        if atual not in visitadas:
+
+            visitadas.append(atual)
+
+            for vizinha in adjacencia[atual]:
+
+                if vizinha not in visitadas:
+                    fila.append(vizinha)
+
+    # Descobrindo quais estações não foram alcançadas
+    isoladas = []
+
+    for estacao in todas_estacoes:
+
+        if estacao not in visitadas:
+            isoladas.append(estacao)
+
+    return isoladas
+
+
+# ==========================================
+# 2. FUNÇÃO: HABITANTES ISOLADOS
+# ==========================================
+
+def habitantes_isolados(isoladas):
+
+    total = 0
+
+    for estacao in isoladas:
+        total += habitantes[estacao]
+
+    return total
+
+
+# ==========================================
+# 3. TESTANDO TODOS OS 15 PORTAIS
+# ==========================================
+
+print("\n==========================================")
+print("       LEVANTAMENTO DOS PORTAIS")
+print("==========================================")
+
+print("Portal | Estações isoladas de Aurora | Habitantes")
+print("-" * 65)
+
+# Organizando os portais pela numeração
+portais = sorted(
+    mapa.arestas.values(),
+    key=lambda aresta: int(aresta.rotulo[1:])
+)
+
+for portal in portais:
+
+    nome_portal = portal.rotulo
+
+    isoladas = isoladas_se_cair(mapa, nome_portal)
+
+    total = habitantes_isolados(isoladas)
+
+    if len(isoladas) == 0:
+        estacoes_texto = "Nenhuma"
+    else:
+        estacoes_texto = ", ".join(isoladas)
+
+    print(
+        nome_portal,
+        "|",
+        estacoes_texto,
+        "|",
+        total,
+        "habitantes"
+    )
+
+
+# ==========================================
+# 4. CRIANDO A RECOMENDAÇÃO AO CONSELHO
+# ==========================================
+
+recomendacao = (
+    "Recomendamos ao Conselho que priorize a proteção e a manutenção "
+    "do portal p10, que liga Farol a Gávea. O levantamento demonstrou "
+    "que sua queda isolaria quatro estações — Gávea, Hélice, Íris e Jade "
+    "—, deixando 48 mil habitantes sem acesso à capital Aurora. "
+    "Por isso, sugerimos que esse portal receba atenção especial das "
+    "equipes de manutenção, reduzindo o risco de isolamento de uma "
+    "parte significativa da Constelação."
+)
+
+with open("recomendacao_conselho.txt", "w", encoding="utf-8") as arquivo:
+    arquivo.write(recomendacao)
+
+print("\nRecomendação salva em recomendacao_conselho.txt")
+
+
+# ==========================================
+# 5. DESAFIO: REDE MÍNIMA DE EMERGÊNCIA
+# ALGORITMO DE KRUSKAL
+# ==========================================
+
+def rede_minima_energia(mapa):
+
+    arestas = []
+
+    # Guardando os portais e seus consumos de energia
+    for portal in mapa.arestas.values():
+
+        energia = portal.peso["energia"]
+
+        origem = portal.v1.rotulo
+        destino = portal.v2.rotulo
+
+        arestas.append((
+            energia,
+            portal.rotulo,
+            origem,
+            destino
+        ))
+
+    # Ordenando os portais pelo menor consumo de energia
+    arestas.sort()
+
+    # Cada estação começa em seu próprio grupo
+    pai = {}
+
+    for estacao in mapa.vertices.keys():
+        pai[estacao] = estacao
+
+    # Encontrando o grupo ao qual uma estação pertence
+    def encontrar(estacao):
+
+        if pai[estacao] != estacao:
+            pai[estacao] = encontrar(pai[estacao])
+
+        return pai[estacao]
+
+    portais_escolhidos = []
+    energia_total = 0
+
+    # Analisando os portais do menor para o maior consumo
+    for energia, nome, origem, destino in arestas:
+
+        grupo_origem = encontrar(origem)
+        grupo_destino = encontrar(destino)
+
+        # Só escolhemos o portal se ele ligar grupos diferentes
+        if grupo_origem != grupo_destino:
+
+            portais_escolhidos.append(nome)
+
+            energia_total += energia
+
+            pai[grupo_origem] = grupo_destino
+
+    # Conferindo se todas as estações foram conectadas
+    grupos = set()
+
+    for estacao in mapa.vertices.keys():
+        grupos.add(encontrar(estacao))
+
+    print("\n==========================================")
+    print("     REDE MÍNIMA DE EMERGÊNCIA")
+    print("==========================================")
+
+    if len(grupos) != 1:
+        print("Não foi possível conectar todas as estações.")
+        return
+
+    print("Portais escolhidos:")
+
+    for portal in portais_escolhidos:
+        print(portal)
+
+    print("\nQuantidade de portais:", len(portais_escolhidos))
+
+    print("Consumo total de energia:", energia_total, "células")
+
+
+# Executando o desafio
+rede_minima_energia(mapa)
