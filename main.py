@@ -113,11 +113,11 @@ def menor_custo(mapa, origem, destino, criterio):
     """Usa Dijkstra e devolve (caminho, custo); caminho vazio significa sem rota."""
     if criterio not in CRITERIOS:
         raise ValueError(f"Critério inválido: {criterio}")
-    estacoes = estacoes(mapa)
-    if origem not in estacoes or destino not in estacoes:
+    lista_estacoes = estacoes(mapa)
+    if origem not in lista_estacoes or destino not in lista_estacoes:
         raise ValueError("A origem e o destino devem ser estações existentes.")
 
-    custos = {estacao: float("inf") for estacao in estacoes}
+    custos = {estacao: float("inf") for estacao in lista_estacoes}
     anteriores = {origem: None}
     custos[origem] = 0
     fila = [(0, origem)]
@@ -161,8 +161,8 @@ def rota_menos_saltos(
     """Busca o menor número de portais e soma o critério escolhido nesse caminho."""
     if criterio not in CRITERIOS:
         raise ValueError(f"Critério inválido: {criterio}")
-    estacoes = estacoes(mapa)
-    if origem not in estacoes or destino not in estacoes:
+    lista_estacoes = estacoes(mapa)
+    if origem not in lista_estacoes or destino not in lista_estacoes:
         raise ValueError("A origem e o destino devem ser estações existentes.")
     fechados = portais_fechados_validos(mapa, portais_fechados)
 
