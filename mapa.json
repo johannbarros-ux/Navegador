@@ -1,0 +1,31 @@
+{
+  "estacoes": [
+    "Aurora",
+    "Brasa",
+    "Cinza",
+    "Delta",
+    "Eco",
+    "Farol",
+    "Gávea",
+    "Hélice",
+    "Íris",
+    "Jade"
+  ],
+  "portais": [
+    {"id": "p1", "estacao_1": "Aurora", "estacao_2": "Brasa", "tempo": 4, "energia": 3, "risco": 2},
+    {"id": "p2", "estacao_1": "Aurora", "estacao_2": "Cinza", "tempo": 2, "energia": 6, "risco": 1},
+    {"id": "p3", "estacao_1": "Brasa", "estacao_2": "Cinza", "tempo": 1, "energia": 2, "risco": 4},
+    {"id": "p4", "estacao_1": "Brasa", "estacao_2": "Delta", "tempo": 5, "energia": 2, "risco": 3},
+    {"id": "p5", "estacao_1": "Cinza", "estacao_2": "Delta", "tempo": 8, "energia": 3, "risco": 1},
+    {"id": "p6", "estacao_1": "Cinza", "estacao_2": "Eco", "tempo": 3, "energia": 5, "risco": 3},
+    {"id": "p7", "estacao_1": "Delta", "estacao_2": "Eco", "tempo": 2, "energia": 4, "risco": 2},
+    {"id": "p8", "estacao_1": "Delta", "estacao_2": "Farol", "tempo": 6, "energia": 2, "risco": 1},
+    {"id": "p9", "estacao_1": "Eco", "estacao_2": "Farol", "tempo": 3, "energia": 7, "risco": 5},
+    {"id": "p10", "estacao_1": "Farol", "estacao_2": "Gávea", "tempo": 2, "energia": 3, "risco": 2},
+    {"id": "p11", "estacao_1": "Gávea", "estacao_2": "Hélice", "tempo": 4, "energia": 2, "risco": 1},
+    {"id": "p12", "estacao_1": "Gávea", "estacao_2": "Íris", "tempo": 3, "energia": 4, "risco": 3},
+    {"id": "p13", "estacao_1": "Hélice", "estacao_2": "Íris", "tempo": 1, "energia": 1, "risco": 2},
+    {"id": "p14", "estacao_1": "Íris", "estacao_2": "Jade", "tempo": 5, "energia": 6, "risco": 4},
+    {"id": "p15", "estacao_1": "Hélice", "estacao_2": "Jade", "tempo": 7, "energia": 3, "risco": 1}
+  ]
+}
