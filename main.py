@@ -41,11 +41,11 @@ def carregar_mapa(arquivo=ARQUIVO_MAPA):
     return mapa
 
 
-def _estacoes(mapa):
+def estacoes(mapa):
     return [vertice.rotulo for vertice in mapa.vertices]
 
 
-def _portais_fechados_validos(mapa, portais_fechados):
+def portais_fechados_validos(mapa, portais_fechados):
     fechados = set(portais_fechados or ())
     desconhecidos = fechados - set(mapa.arestas)
     if desconhecidos:
@@ -55,7 +55,7 @@ def _portais_fechados_validos(mapa, portais_fechados):
 
 def vizinhos(mapa, estacao, portais_fechados=None):
     """Devolve os rótulos das estações ligadas diretamente à estação."""
-    fechados = _portais_fechados_validos(mapa, portais_fechados)
+    fechados = portais_fechados_validos(mapa, portais_fechados)
     resultado = []
     for portal in mapa.arestas.values():
         if portal.rotulo in fechados:
@@ -72,7 +72,7 @@ def grau(mapa, estacao, portais_fechados=None):
 
 
 def alcancaveis(mapa, origem):
-    if origem not in _estacoes(mapa):
+    if origem not in estacoes(mapa):
         raise ValueError(f"Estação desconhecida: {origem}")
 
     visitadas = {origem}
@@ -89,7 +89,7 @@ def alcancaveis(mapa, origem):
 
 
 def alcancaveis_em(mapa, origem, k):
-    if origem not in _estacoes(mapa):
+    if origem not in estacoes(mapa):
         raise ValueError(f"Estação desconhecida: {origem}")
     if k < 0:
         raise ValueError("O número de saltos não pode ser negativo.")
@@ -113,7 +113,7 @@ def menor_custo(mapa, origem, destino, criterio):
     """Usa Dijkstra e devolve (caminho, custo); caminho vazio significa sem rota."""
     if criterio not in CRITERIOS:
         raise ValueError(f"Critério inválido: {criterio}")
-    estacoes = _estacoes(mapa)
+    estacoes = estacoes(mapa)
     if origem not in estacoes or destino not in estacoes:
         raise ValueError("A origem e o destino devem ser estações existentes.")
 
@@ -161,10 +161,10 @@ def rota_menos_saltos(
     """Busca o menor número de portais e soma o critério escolhido nesse caminho."""
     if criterio not in CRITERIOS:
         raise ValueError(f"Critério inválido: {criterio}")
-    estacoes = _estacoes(mapa)
+    estacoes = estacoes(mapa)
     if origem not in estacoes or destino not in estacoes:
         raise ValueError("A origem e o destino devem ser estações existentes.")
-    fechados = _portais_fechados_validos(mapa, portais_fechados)
+    fechados = portais_fechados_validos(mapa, portais_fechados)
 
     anteriores = {origem: None}
     custo_caminho = {origem: 0}
@@ -222,7 +222,7 @@ def totais_rota(mapa, caminho):
     return totais
 
 
-def _isoladas_com_fechados(mapa, fechados):
+def isoladas_com_fechados(mapa, fechados):
     fila = deque(["Aurora"])
     visitadas = {"Aurora"}
     while fila:
@@ -240,19 +240,19 @@ def _isoladas_com_fechados(mapa, fechados):
                 visitadas.add(vizinha)
                 fila.append(vizinha)
 
-    return [estacao for estacao in _estacoes(mapa) if estacao not in visitadas]
+    return [estacao for estacao in estacoes(mapa) if estacao not in visitadas]
 
 
 def isoladas_se_cair(mapa, portal, portais_fechados=None):
     """Devolve quem fica sem acesso a Aurora após a queda simulada do portal."""
     if portal not in mapa.arestas:
         raise ValueError(f"Portal desconhecido: {portal}")
-    fechados = _portais_fechados_validos(mapa, portais_fechados) | {portal}
-    return _isoladas_com_fechados(mapa, fechados)
+    fechados = portais_fechados_validos(mapa, portais_fechados) | {portal}
+    return isoladas_com_fechados(mapa, fechados)
 
 
 def relatorio_portais_criticos(mapa, portais_fechados=None):
-    fechados = _portais_fechados_validos(mapa, portais_fechados)
+    fechados = portais_fechados_validos(mapa, portais_fechados)
     relatorio = []
     portais = sorted(
         mapa.arestas.values(), key=lambda aresta: int(aresta.rotulo[1:])
@@ -266,8 +266,8 @@ def relatorio_portais_criticos(mapa, portais_fechados=None):
 
 def rede_minima_energia(mapa, portais_fechados=None):
     """Devolve os portais e o custo da árvore geradora mínima por energia."""
-    fechados = _portais_fechados_validos(mapa, portais_fechados)
-    pai = {estacao: estacao for estacao in _estacoes(mapa)}
+    fechados = portais_fechados_validos(mapa, portais_fechados)
+    pai = {estacao: estacao for estacao in estacoes(mapa)}
 
     def encontrar(estacao):
         if pai[estacao] != estacao:
@@ -317,7 +317,7 @@ def salvar_mapa_rede_minima(mapa, arquivo=None):
         "Íris": (700, 430),
         "Jade": (540, 500),
     }
-    for estacao in _estacoes(mapa):
+    for estacao in estacoes(mapa):
         if estacao not in posicoes:
             posicoes[estacao] = (100 + 65 * (len(posicoes) % 10), 500)
 
@@ -350,7 +350,7 @@ def salvar_mapa_rede_minima(mapa, arquivo=None):
             f'font-family="Arial" font-size="12" fill="#334155">{rotulo}</text>'
         )
     for estacao, (x, y) in posicoes.items():
-        if estacao not in _estacoes(mapa):
+        if estacao not in estacoes(mapa):
             continue
         rotulo = html.escape(estacao)
         linhas.append(
@@ -420,7 +420,7 @@ def mostrar_isoladas(mapa, portais_fechados=None):
 
 def mostrar_ranking(mapa, portais_fechados=None):
     ranking = sorted(
-        _estacoes(mapa),
+        estacoes(mapa),
         key=lambda estacao: (
             -grau(mapa, estacao, portais_fechados),
             estacao,
@@ -452,8 +452,8 @@ def simular_queda(
     """Simula uma pane temporária, sem alterar o arquivo mapa.json."""
     if portal not in mapa.arestas:
         raise ValueError(f"Portal desconhecido: {portal}")
-    fechados = _portais_fechados_validos(mapa, portais_fechados) | {portal}
-    isoladas = _isoladas_com_fechados(mapa, fechados)
+    fechados = portais_fechados_validos(mapa, portais_fechados) | {portal}
+    isoladas = isoladas_com_fechados(mapa, fechados)
     caminho, _ = rota_menos_saltos(
         mapa, origem, destino, portais_fechados=fechados
     )
