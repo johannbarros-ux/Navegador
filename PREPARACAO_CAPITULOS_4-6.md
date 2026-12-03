@@ -7,15 +7,16 @@
 - Mostrar a recomendação em `recomendacao_conselho.txt` e explicar por que a
   equipe recomenda priorizar p10.
 - A opção 3 também permite consultar individualmente qualquer portal.
+- Para o desafio, escolha a opção 5: ela mostra os nove portais e as 22 células
+  da rede mínima e gera `mapa_rede_minima.svg`, com os portais destacados.
 
 ## Capítulo 5 — NavegaÍris
 
-- Rodar `python main.py` e demonstrar as quatro consultas do menu.
+- Rodar `python main.py` e demonstrar as quatro consultas compradas em P2.
+  As opções 5 e 6 são extras para os desafios dos capítulos 4 e 6.
 - Entregar `pagina_produto.pdf`, com nome, usuário, o que faz, o que não faz e
   os 10 créditos discriminados.
 - Completar no Diário as decisões P1 a P5 com alternativas e justificativas.
-- Testar o programa com alguém de outra equipe. Preencher uma ficha com pelo
-  menos três tentativas reais, o que aconteceu e o que foi mudado.
 
 ## Capítulo 6 — Conselho
 
@@ -23,14 +24,19 @@
   consultas ao vivo.
 - Explicar que o produto atende à Conselheira Lira e demonstrar as opções do
   menu.
+- Para o desafio T4, escolha a opção 6 e informe `p10`. A simulação mostra as
+  estações isoladas e recalcula a rota Jade–Aurora sem editar código nem salvar
+  alterações em `mapa.json`.
 - Contar uma decisão de que a equipe se orgulha e uma que faria diferente.
 - Completar no Diário “O que aconteceu depois” e “Manteríamos?”.
 
-## Limite importante para a consulta-surpresa
+## Transmissões relevantes para a demonstração
 
-O grupo não comprou a funcionalidade de atualizar o mapa sem alterar o código.
-Assim, a queda de p10 durante a demonstração não pode ser aplicada pelo menu
-aberto. A consulta de rota informa corretamente que não existe caminho se p10
-for removido de `mapa.json` antes de iniciar o programa, mas isso não é uma
-atualização ao vivo. O desafio-surpresa só deve ser prometido se a equipe
-implementar essa atualização e revisar a decisão P2/créditos com o professor.
+- **T4, queda de p10:** no mapa original, Gávea, Hélice, Íris e Jade ficam sem
+  acesso a Aurora (48.000 habitantes) e não há rota Jade–Aurora.
+- **Se a equipe também incluir T3:** acrescente Kairós e os portais p16 e p17
+  ao `mapa.json` antes de iniciar. Ao simular a queda de p10, o programa deve
+  encontrar a rota Jade > Kairós > Aurora.
+- A simulação de falha é temporária e não modifica o JSON. Registrem no Diário
+  que ela foi uma extensão para a consulta-surpresa, não uma substituição da
+  escolha P2 de não oferecer edição permanente do mapa.

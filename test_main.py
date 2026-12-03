@@ -6,13 +6,13 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-from bibgrafo.grafo_lista_adj_nao_dir import GrafoListaAdjacenciaNaoDirecionado
 from main import (
     alcancaveis_em,
     carregar_mapa,
     grau,
     isoladas_se_cair,
     melhor_rota,
+    menu,
     menor_custo,
     mostrar_isoladas,
     mostrar_ranking,
@@ -21,6 +21,8 @@ from main import (
     rede_minima_energia,
     relatorio_portais_criticos,
     rota_menos_saltos,
+    salvar_mapa_rede_minima,
+    simular_queda,
     totais_rota,
     vizinhos,
 )
@@ -95,22 +97,79 @@ class NavegadorTests(unittest.TestCase):
 
         self.assertEqual(mapa_atualizado.arestas["p15"].peso["risco"], 50)
 
-    def test_sem_p10_nao_ha_rota_de_jade_a_aurora(self):
-        mapa_sem_p10 = GrafoListaAdjacenciaNaoDirecionado()
-        for estacao in self.mapa.vertices:
-            mapa_sem_p10.adiciona_vertice(estacao.rotulo)
-        for portal in self.mapa.arestas.values():
-            if portal.rotulo != "p10":
-                mapa_sem_p10.adiciona_aresta(
-                    portal.rotulo,
-                    portal.v1.rotulo,
-                    portal.v2.rotulo,
-                    portal.peso,
-                )
-        self.assertEqual(
-            rota_menos_saltos(mapa_sem_p10, "Jade", "Aurora"),
-            ([], None),
+    def test_t4_com_kairos_tem_rota_alternativa(self):
+        with open(ARQUIVO_MAPA, encoding="utf-8") as arquivo:
+            registros = json.load(arquivo)
+        registros["estacoes"].append("Kairós")
+        registros["portais"].extend(
+            [
+                {
+                    "id": "p16",
+                    "estacao_1": "Jade",
+                    "estacao_2": "Kairós",
+                    "tempo": 6,
+                    "energia": 9,
+                    "risco": 4,
+                },
+                {
+                    "id": "p17",
+                    "estacao_1": "Kairós",
+                    "estacao_2": "Aurora",
+                    "tempo": 9,
+                    "energia": 10,
+                    "risco": 5,
+                },
+            ]
         )
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as arquivo:
+            json.dump(registros, arquivo, ensure_ascii=False)
+            arquivo.flush()
+            mapa_kairos = carregar_mapa(arquivo.name)
+
+        isoladas, caminho = simular_queda(mapa_kairos, "p10")
+        self.assertEqual(isoladas, [])
+        self.assertEqual(caminho, ["Jade", "Kairós", "Aurora"])
+        saida = io.StringIO()
+        with patch("builtins.input", side_effect=["6", "p10", "0"]):
+            with redirect_stdout(saida):
+                menu(mapa_kairos)
+        self.assertIn(
+            "Rota disponível: Jade > Kairós > Aurora | saltos: 2",
+            saida.getvalue(),
+        )
+
+    def test_sem_p10_nao_ha_rota_de_jade_a_aurora(self):
+        isoladas, caminho = simular_queda(self.mapa, "p10")
+        self.assertEqual(
+            set(isoladas), {"Gávea", "Hélice", "Íris", "Jade"}
+        )
+        self.assertEqual(caminho, [])
+
+    def test_queda_de_p10_nao_modifica_o_mapa_permanentemente(self):
+        isoladas, caminho = simular_queda(self.mapa, "p10")
+        self.assertEqual(len(isoladas), 4)
+        self.assertFalse(caminho)
+        caminho_aberto, _ = rota_menos_saltos(self.mapa, "Jade", "Aurora")
+        self.assertEqual(len(caminho_aberto) - 1, 6)
+
+    def test_rede_minima_gera_mapa_destacado(self):
+        with tempfile.TemporaryDirectory() as diretorio:
+            arquivo = Path(diretorio) / "rede.svg"
+            salvar_mapa_rede_minima(self.mapa, arquivo)
+            svg = arquivo.read_text(encoding="utf-8")
+        self.assertIn("p1 (3)", svg)
+        self.assertIn("Total: 22 células de energia", svg)
+        self.assertEqual(svg.count('stroke="#dc2626"'), 9)
+
+    def test_menu_responde_a_consulta_surpresa_t4(self):
+        saida = io.StringIO()
+        with patch("builtins.input", side_effect=["6", "p10", "0"]):
+            with redirect_stdout(saida):
+                menu(self.mapa)
+        texto = saida.getvalue()
+        self.assertIn("Resposta T4 — Jade até Aurora", texto)
+        self.assertIn("Habitantes isolados: 48.000", texto)
+        self.assertIn("Não existe rota de Jade até Aurora", texto)
 
     def test_saidas_do_produto_para_capitulos_4_e_5(self):
         saida = io.StringIO()

@@ -16,7 +16,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 6 0 obj
-<< /Length 2436 >>
+<< /Length 2499 >>
 stream
 BT /F2 28 Tf 0.260 0.220 0.750 rg 48 786 Td (NavegaÍris) Tj ET
 BT /F1 11 Tf 0.280 0.340 0.440 rg 48 763 Td (Informação para manter a Constelação conectada) Tj ET
@@ -25,12 +25,12 @@ BT /F2 12 Tf 0.260 0.220 0.750 rg 48 716 Td (USUÁRIO PRINCIPAL) Tj ET
 BT /F1 11 Tf 0.090 0.140 0.330 rg 48 697 Td (Conselheira Lira, responsável por decidir onde posicionar as equipes de reparo.) Tj ET
 BT /F2 12 Tf 0.260 0.220 0.750 rg 48 660 Td (O QUE FAZ) Tj ET
 BT /F1 11 Tf 0.090 0.140 0.330 rg 48 641 Td (Consulta rotas com menos saltos, identifica portais críticos, calcula quem fica) Tj ET
-BT /F1 11 Tf 0.090 0.140 0.330 rg 48 625 Td (isolado após a queda de um portal e organiza as estações por conectividade.) Tj ET
-BT /F1 11 Tf 0.090 0.140 0.330 rg 48 609 Td (O uso é feito por perguntas e respostas no terminal.) Tj ET
+BT /F1 11 Tf 0.090 0.140 0.330 rg 48 625 Td (isolado após a queda e organiza estações por conectividade. Usa um menu no) Tj ET
+BT /F1 11 Tf 0.090 0.140 0.330 rg 48 609 Td (terminal e simula temporariamente a queda de portal para a consulta-surpresa.) Tj ET
 BT /F2 12 Tf 0.260 0.220 0.750 rg 48 572 Td (O QUE NÃO FAZ) Tj ET
-BT /F1 11 Tf 0.090 0.140 0.330 rg 48 553 Td (Não calcula rotas mais rápidas, econômicas ou seguras, nem informa o tempo total.) Tj ET
-BT /F1 11 Tf 0.090 0.140 0.330 rg 48 537 Td (Não monitora portais em tempo real, não atualiza o mapa durante o uso e não) Tj ET
-BT /F1 11 Tf 0.090 0.140 0.330 rg 48 521 Td (controla viagens.) Tj ET
+BT /F1 11 Tf 0.090 0.140 0.330 rg 48 553 Td (Não calcula rotas rápidas, econômicas ou seguras, nem informa tempo total.) Tj ET
+BT /F1 11 Tf 0.090 0.140 0.330 rg 48 537 Td (Não monitora os portais automaticamente nem controla as viagens.) Tj ET
+BT /F1 11 Tf 0.090 0.140 0.330 rg 48 521 Td (A simulação manual é temporária e não altera o arquivo permanente do mapa.) Tj ET
 BT /F2 12 Tf 0.260 0.220 0.750 rg 48 484 Td (CRÉDITOS POR FUNCIONALIDADE) Tj ET
 BT /F1 11 Tf 0.090 0.140 0.330 rg 54 456 Td (Rota com menos saltos) Tj ET
 BT /F1 11 Tf 0.280 0.340 0.440 rg 468 456 Td (2 créditos) Tj ET
@@ -63,5 +63,5 @@ xref
 trailer
 << /Size 7 /Root 1 0 R >>
 startxref
-2943
+3006
 %%EOF

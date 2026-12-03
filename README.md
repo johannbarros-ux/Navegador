@@ -19,8 +19,9 @@ estão em `mapa.json`.
 - **P4 — Resposta de rota:** caminho e quantidade de saltos. Não mostramos tempo
   total, pois essa informação não foi comprada como funcionalidade.
 - **P5 — Nome e limites:** NavegaÍris. Não calcula rotas mais rápidas,
-  econômicas ou seguras, não monitora o estado dos portais em tempo real e não
-  controla viagens.
+  econômicas ou seguras, não monitora automaticamente o estado dos portais e não
+  controla viagens. A opção de simulação é manual e temporária; não edita
+  `mapa.json`.
 
 ## Executar
 
@@ -30,10 +31,19 @@ dos 15 portais, o impacto da queda de um portal ou o ranking de conectividade.
 Por exemplo, escolha 3 e informe `p10`: o programa lista as estações isoladas e
 seus habitantes.
 
-Os dados podem ser editados em `mapa.json`, mas o menu não possui uma opção para
-atualizá-los durante o uso. A função da rede mínima por energia permanece como
-apoio ao desafio do capítulo 4, mas não aparece no produto porque não foi
-comprada em P2.
+O menu também inclui duas opções de desafio, fora das cinco funcionalidades
+compradas em P2: a rede mínima por energia (capítulo 4), que gera
+`mapa_rede_minima.svg`, e a simulação temporária de queda/reabertura (capítulo 6).
+O estado simulado só dura até o programa fechar; os dados permanentes continuam
+em `mapa.json`.
+
+Para demonstrar T4, escolha 6 e informe `p10`. Sem Kairós no arquivo de dados, o
+programa mostra Gávea, Hélice, Íris e Jade isoladas (48.000 habitantes) e avisa
+que Jade não alcança Aurora. Se os portais de Kairós da transmissão T3 forem
+adicionados ao JSON antes da apresentação, a mesma consulta mostra a rota
+alternativa por Kairós. A escolha de P2 excluiu edição permanente do mapa; a
+simulação em memória é uma extensão isolada para o desafio-surpresa e deve
+aparecer como decisão adicional no Diário.
 
 ## Testes
 
@@ -43,6 +53,6 @@ Execute `python -m unittest -v` para validar as principais respostas do mapa.
 
 - `pagina_produto.pdf`: página de produto de uma folha.
 - `recomendacao_conselho.txt`: recomendação do capítulo 4.
-- `ficha_teste.md`: ficha para preencher durante o teste com outra equipe.
 - `PREPARACAO_CAPITULOS_4-6.md`: lembrete dos entregáveis e do limite na
   consulta-surpresa.
+- `mapa_rede_minima.svg`: mapa gerado pelo programa ao escolher a opção 5.

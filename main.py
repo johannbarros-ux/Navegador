@@ -1,5 +1,6 @@
 from collections import deque
 import heapq
+import html
 import json
 from pathlib import Path
 
@@ -44,10 +45,21 @@ def _estacoes(mapa):
     return [vertice.rotulo for vertice in mapa.vertices]
 
 
-def vizinhos(mapa, estacao):
+def _portais_fechados_validos(mapa, portais_fechados):
+    fechados = set(portais_fechados or ())
+    desconhecidos = fechados - set(mapa.arestas)
+    if desconhecidos:
+        raise ValueError(f"Portal desconhecido: {', '.join(sorted(desconhecidos))}")
+    return fechados
+
+
+def vizinhos(mapa, estacao, portais_fechados=None):
     """Devolve os rótulos das estações ligadas diretamente à estação."""
+    fechados = _portais_fechados_validos(mapa, portais_fechados)
     resultado = []
     for portal in mapa.arestas.values():
+        if portal.rotulo in fechados:
+            continue
         if portal.v1.rotulo == estacao:
             resultado.append(portal.v2.rotulo)
         elif portal.v2.rotulo == estacao:
@@ -55,8 +67,8 @@ def vizinhos(mapa, estacao):
     return resultado
 
 
-def grau(mapa, estacao):
-    return len(vizinhos(mapa, estacao))
+def grau(mapa, estacao, portais_fechados=None):
+    return len(vizinhos(mapa, estacao, portais_fechados))
 
 
 def alcancaveis(mapa, origem):
@@ -143,13 +155,16 @@ def menor_custo(mapa, origem, destino, criterio):
     return caminho, custos[destino]
 
 
-def rota_menos_saltos(mapa, origem, destino, criterio="tempo"):
+def rota_menos_saltos(
+    mapa, origem, destino, criterio="tempo", portais_fechados=None
+):
     """Busca o menor número de portais e soma o critério escolhido nesse caminho."""
     if criterio not in CRITERIOS:
         raise ValueError(f"Critério inválido: {criterio}")
     estacoes = _estacoes(mapa)
     if origem not in estacoes or destino not in estacoes:
         raise ValueError("A origem e o destino devem ser estações existentes.")
+    fechados = _portais_fechados_validos(mapa, portais_fechados)
 
     anteriores = {origem: None}
     custo_caminho = {origem: 0}
@@ -159,6 +174,8 @@ def rota_menos_saltos(mapa, origem, destino, criterio="tempo"):
         if atual == destino:
             break
         for portal in mapa.arestas.values():
+            if portal.rotulo in fechados:
+                continue
             if portal.v1.rotulo == atual:
                 vizinha = portal.v2.rotulo
             elif portal.v2.rotulo == atual:
@@ -205,17 +222,13 @@ def totais_rota(mapa, caminho):
     return totais
 
 
-def isoladas_se_cair(mapa, portal):
-    """Devolve as estações que deixam de alcançar Aurora se o portal cair."""
-    if portal not in mapa.arestas:
-        raise ValueError(f"Portal desconhecido: {portal}")
-
+def _isoladas_com_fechados(mapa, fechados):
     fila = deque(["Aurora"])
     visitadas = {"Aurora"}
     while fila:
         atual = fila.popleft()
         for aresta in mapa.arestas.values():
-            if aresta.rotulo == portal:
+            if aresta.rotulo in fechados:
                 continue
             if aresta.v1.rotulo == atual:
                 vizinha = aresta.v2.rotulo
@@ -230,20 +243,30 @@ def isoladas_se_cair(mapa, portal):
     return [estacao for estacao in _estacoes(mapa) if estacao not in visitadas]
 
 
-def relatorio_portais_criticos(mapa):
+def isoladas_se_cair(mapa, portal, portais_fechados=None):
+    """Devolve quem fica sem acesso a Aurora após a queda simulada do portal."""
+    if portal not in mapa.arestas:
+        raise ValueError(f"Portal desconhecido: {portal}")
+    fechados = _portais_fechados_validos(mapa, portais_fechados) | {portal}
+    return _isoladas_com_fechados(mapa, fechados)
+
+
+def relatorio_portais_criticos(mapa, portais_fechados=None):
+    fechados = _portais_fechados_validos(mapa, portais_fechados)
     relatorio = []
     portais = sorted(
         mapa.arestas.values(), key=lambda aresta: int(aresta.rotulo[1:])
     )
     for portal in portais:
-        isoladas = isoladas_se_cair(mapa, portal.rotulo)
+        isoladas = isoladas_se_cair(mapa, portal.rotulo, fechados)
         habitantes = sum(HABITANTES[estacao] for estacao in isoladas)
         relatorio.append((portal.rotulo, isoladas, habitantes))
     return relatorio
 
 
-def rede_minima_energia(mapa):
+def rede_minima_energia(mapa, portais_fechados=None):
     """Devolve os portais e o custo da árvore geradora mínima por energia."""
+    fechados = _portais_fechados_validos(mapa, portais_fechados)
     pai = {estacao: estacao for estacao in _estacoes(mapa)}
 
     def encontrar(estacao):
@@ -259,6 +282,7 @@ def rede_minima_energia(mapa):
             portal.v2.rotulo,
         )
         for portal in mapa.arestas.values()
+        if portal.rotulo not in fechados
     )
     escolhidos = []
     energia_total = 0
@@ -275,11 +299,85 @@ def rede_minima_energia(mapa):
     return escolhidos, energia_total
 
 
-def mostrar_rota(mapa):
+def salvar_mapa_rede_minima(mapa, arquivo=None):
+    """Gera um SVG do mapa original destacando em vermelho a rede mínima."""
+    arquivo = Path(arquivo) if arquivo else Path(__file__).with_name(
+        "mapa_rede_minima.svg"
+    )
+    portais_escolhidos, energia_total = rede_minima_energia(mapa)
+    posicoes = {
+        "Aurora": (90, 250),
+        "Brasa": (220, 100),
+        "Cinza": (220, 400),
+        "Delta": (390, 250),
+        "Eco": (500, 100),
+        "Farol": (540, 380),
+        "Gávea": (700, 250),
+        "Hélice": (650, 90),
+        "Íris": (700, 430),
+        "Jade": (540, 500),
+    }
+    for estacao in _estacoes(mapa):
+        if estacao not in posicoes:
+            posicoes[estacao] = (100 + 65 * (len(posicoes) % 10), 500)
+
+    linhas = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="840" height="580" '
+        'viewBox="0 0 840 580">',
+        "<rect width=\"100%\" height=\"100%\" fill=\"#f8fafc\"/>",
+        '<text x="30" y="38" font-family="Arial" font-size="24" '
+        'font-weight="bold" fill="#172554">Rede mínima de emergência</text>',
+        '<text x="30" y="64" font-family="Arial" font-size="14" '
+        'fill="#475569">Portais destacados em vermelho; rótulo = portal (energia)</text>',
+    ]
+    for portal in mapa.arestas.values():
+        x1, y1 = posicoes[portal.v1.rotulo]
+        x2, y2 = posicoes[portal.v2.rotulo]
+        escolhido = portal.rotulo in portais_escolhidos
+        cor = "#dc2626" if escolhido else "#cbd5e1"
+        largura = 4 if escolhido else 2
+        meio_x = (x1 + x2) // 2
+        meio_y = (y1 + y2) // 2 - 7
+        rotulo = html.escape(
+            f"{portal.rotulo} ({portal.peso['energia']})"
+        )
+        linhas.append(
+            f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" '
+            f'stroke="{cor}" stroke-width="{largura}"/>'
+        )
+        linhas.append(
+            f'<text x="{meio_x}" y="{meio_y}" text-anchor="middle" '
+            f'font-family="Arial" font-size="12" fill="#334155">{rotulo}</text>'
+        )
+    for estacao, (x, y) in posicoes.items():
+        if estacao not in _estacoes(mapa):
+            continue
+        rotulo = html.escape(estacao)
+        linhas.append(
+            f'<circle cx="{x}" cy="{y}" r="26" fill="#e0e7ff" '
+            'stroke="#4338ca" stroke-width="2"/>'
+        )
+        linhas.append(
+            f'<text x="{x}" y="{y + 5}" text-anchor="middle" '
+            f'font-family="Arial" font-size="12" font-weight="bold" '
+            f'fill="#172554">{rotulo}</text>'
+        )
+    linhas.append(
+        f'<text x="30" y="555" font-family="Arial" font-size="16" '
+        f'font-weight="bold" fill="#172554">Total: {energia_total} células de energia</text>'
+    )
+    linhas.append("</svg>")
+    arquivo.write_text("\n".join(linhas) + "\n", encoding="utf-8")
+    return arquivo
+
+
+def mostrar_rota(mapa, portais_fechados=None):
     origem = input("Estação de origem: ").strip()
     destino = input("Estação de destino: ").strip()
     try:
-        caminho, _ = rota_menos_saltos(mapa, origem, destino)
+        caminho, _ = rota_menos_saltos(
+            mapa, origem, destino, portais_fechados=portais_fechados
+        )
     except ValueError as erro:
         print(f"Consulta inválida: {erro}")
         return
@@ -289,10 +387,12 @@ def mostrar_rota(mapa):
     print(f"Rota: {' > '.join(caminho)} | saltos: {len(caminho) - 1}")
 
 
-def mostrar_relatorio_portais(mapa):
+def mostrar_relatorio_portais(mapa, portais_fechados=None):
     print("\nPortal | Estações isoladas de Aurora | Habitantes isolados")
     print("-" * 70)
-    for portal, isoladas, total in relatorio_portais_criticos(mapa):
+    for portal, isoladas, total in relatorio_portais_criticos(
+        mapa, portais_fechados
+    ):
         estacoes = ", ".join(isoladas) if isoladas else "Nenhuma"
         habitantes = f"{total:,}".replace(",", ".")
         print(f"{portal} | {estacoes} | {habitantes}")
@@ -303,10 +403,10 @@ def mostrar_relatorio_portais(mapa):
     )
 
 
-def mostrar_isoladas(mapa):
+def mostrar_isoladas(mapa, portais_fechados=None):
     portal = input("Identificação do portal (ex.: p10): ").strip().lower()
     try:
-        isoladas = isoladas_se_cair(mapa, portal)
+        isoladas = isoladas_se_cair(mapa, portal, portais_fechados)
     except ValueError as erro:
         print(f"Consulta inválida: {erro}")
         return
@@ -318,35 +418,115 @@ def mostrar_isoladas(mapa):
     print(f"Habitantes isolados: {total:,}".replace(",", "."))
 
 
-def mostrar_ranking(mapa):
-    ranking = sorted(_estacoes(mapa), key=lambda estacao: (-grau(mapa, estacao), estacao))
+def mostrar_ranking(mapa, portais_fechados=None):
+    ranking = sorted(
+        _estacoes(mapa),
+        key=lambda estacao: (
+            -grau(mapa, estacao, portais_fechados),
+            estacao,
+        ),
+    )
     print("\nRanking | Estação | Portais")
     for posicao, estacao in enumerate(ranking, start=1):
-        print(f"{posicao} | {estacao} | {grau(mapa, estacao)}")
+        print(
+            f"{posicao} | {estacao} | "
+            f"{grau(mapa, estacao, portais_fechados)}"
+        )
+
+
+def mostrar_rede_minima(mapa, portais_fechados=None):
+    try:
+        portais, energia = rede_minima_energia(mapa, portais_fechados)
+    except ValueError as erro:
+        print(f"Não foi possível montar uma rede mínima: {erro}")
+        return
+    arquivo = salvar_mapa_rede_minima(mapa)
+    print("Portais da rede mínima: " + ", ".join(portais))
+    print(f"Quantidade: {len(portais)} | Energia total: {energia} células")
+    print(f"Mapa com os portais destacados: {arquivo}")
+
+
+def simular_queda(
+    mapa, portal, origem="Jade", destino="Aurora", portais_fechados=None
+):
+    """Simula uma pane temporária, sem alterar o arquivo mapa.json."""
+    if portal not in mapa.arestas:
+        raise ValueError(f"Portal desconhecido: {portal}")
+    fechados = _portais_fechados_validos(mapa, portais_fechados) | {portal}
+    isoladas = _isoladas_com_fechados(mapa, fechados)
+    caminho, _ = rota_menos_saltos(
+        mapa, origem, destino, portais_fechados=fechados
+    )
+    return isoladas, caminho
 
 
 def menu(mapa):
     print("NavegaÍris — apoio à decisão da Conselheira Lira")
+    portais_fechados = set()
     while True:
         print("\n1. Encontrar rota com menos saltos")
         print("2. Ver relatório de portais críticos")
         print("3. Ver quem fica isolado se um portal cair")
         print("4. Ver ranking das estações mais conectadas")
+        print("5. Desafio: mostrar a rede mínima de emergência")
+        print("6. Simular queda/reabertura de portal (consulta-surpresa)")
         print("0. Sair")
         opcao = input("Escolha uma opção: ").strip()
         if opcao == "0":
             print("Até logo.")
             return
         if opcao == "1":
-            mostrar_rota(mapa)
+            mostrar_rota(mapa, portais_fechados)
         elif opcao == "2":
-            mostrar_relatorio_portais(mapa)
+            mostrar_relatorio_portais(mapa, portais_fechados)
         elif opcao == "3":
-            mostrar_isoladas(mapa)
+            mostrar_isoladas(mapa, portais_fechados)
         elif opcao == "4":
-            mostrar_ranking(mapa)
+            mostrar_ranking(mapa, portais_fechados)
+        elif opcao == "5":
+            mostrar_rede_minima(mapa, portais_fechados)
+        elif opcao == "6":
+            portal = input("Portal que caiu ou voltou (ex.: p10): ").strip().lower()
+            if portal not in mapa.arestas:
+                print(f"Portal desconhecido: {portal}")
+                continue
+            if portal in portais_fechados:
+                portais_fechados.remove(portal)
+                print(f"{portal} reaberto. A simulação é apenas desta execução.")
+                continue
+
+            portais_fechados.add(portal)
+            print(f"{portal} marcado como fora de operação nesta execução.")
+            if portal == "p10":
+                print("Resposta T4 — Jade até Aurora:")
+                try:
+                    isoladas, caminho = simular_queda(
+                        mapa, portal, portais_fechados=portais_fechados
+                    )
+                except ValueError as erro:
+                    print(f"Consulta inválida: {erro}")
+                    continue
+                if isoladas:
+                    pessoas = sum(HABITANTES[estacao] for estacao in isoladas)
+                    print(f"Isoladas de Aurora: {', '.join(isoladas)}")
+                    print(f"Habitantes isolados: {pessoas:,}".replace(",", "."))
+                if caminho:
+                    print(
+                        f"Rota disponível: {' > '.join(caminho)} "
+                        f"| saltos: {len(caminho) - 1}"
+                    )
+                else:
+                    print("Não existe rota de Jade até Aurora com p10 fora de operação.")
+            else:
+                isoladas = _isoladas_com_fechados(mapa, portais_fechados)
+                if isoladas:
+                    pessoas = sum(HABITANTES[estacao] for estacao in isoladas)
+                    print(f"Isoladas de Aurora: {', '.join(isoladas)}")
+                    print(f"Habitantes isolados: {pessoas:,}".replace(",", "."))
+                else:
+                    print("Nenhuma estação ficou isolada de Aurora.")
         else:
-            print("Opção inválida. Escolha uma opção de 0 a 4.")
+            print("Opção inválida. Escolha uma opção de 0 a 6.")
 
 
 def main():
