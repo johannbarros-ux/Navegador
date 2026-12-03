@@ -469,7 +469,6 @@ def menu(mapa):
         print("3. Ver quem fica isolado se um portal cair")
         print("4. Ver ranking das estações mais conectadas")
         print("5. Desafio: mostrar a rede mínima de emergência")
-        print("6. Simular queda/reabertura de portal (consulta-surpresa)")
         print("0. Sair")
         opcao = input("Escolha uma opção: ").strip()
         if opcao == "0":
@@ -485,53 +484,6 @@ def menu(mapa):
             mostrar_ranking(mapa, portais_fechados)
         elif opcao == "5":
             mostrar_rede_minima(mapa, portais_fechados)
-        elif opcao == "6":
-            portal = input("Portal que caiu ou voltou (ex.: p10): ").strip().lower()
-            if portal not in mapa.arestas:
-                print(f"Portal desconhecido: {portal}")
-                continue
-            if portal in portais_fechados:
-                portais_fechados.remove(portal)
-                print(f"{portal} reaberto. A simulação é apenas desta execução.")
-                continue
-
-            portais_fechados.add(portal)
-            print(f"{portal} marcado como fora de operação nesta execução.")
-            if portal == "p10":
-                print("Resposta T4 — Jade até Aurora:")
-                try:
-                    isoladas, caminho = simular_queda(
-                        mapa, portal, portais_fechados=portais_fechados
-                    )
-                except ValueError as erro:
-                    print(f"Consulta inválida: {erro}")
-                    continue
-                if isoladas:
-                    pessoas = sum(HABITANTES[estacao] for estacao in isoladas)
-                    print(f"Isoladas de Aurora: {', '.join(isoladas)}")
-                    print(f"Habitantes isolados: {pessoas:,}".replace(",", "."))
-                if caminho:
-                    print(
-                        f"Rota disponível: {' > '.join(caminho)} "
-                        f"| saltos: {len(caminho) - 1}"
-                    )
-                else:
-                    print("Não existe rota de Jade até Aurora com p10 fora de operação.")
-            else:
-                isoladas = _isoladas_com_fechados(mapa, portais_fechados)
-                if isoladas:
-                    pessoas = sum(HABITANTES[estacao] for estacao in isoladas)
-                    print(f"Isoladas de Aurora: {', '.join(isoladas)}")
-                    print(f"Habitantes isolados: {pessoas:,}".replace(",", "."))
-                else:
-                    print("Nenhuma estação ficou isolada de Aurora.")
         else:
-            print("Opção inválida. Escolha uma opção de 0 a 6.")
-
-
-def main():
-    menu(carregar_mapa())
-
-
-if __name__ == "__main__":
-    main()
+            print("Opção inválida. Escolha uma opção de 0 a 5.")
+menu(carregar_mapa())
